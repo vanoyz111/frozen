@@ -1,0 +1,34 @@
+name: frozen v2
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak proyek
+        run: |
+          unzip -q -o "$(ls *.zip | head -n1)" -d src
+          echo "PROJ=$(dirname "$(find src -maxdepth 3 -name gradlew | head -n1)")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK debug
+        working-directory: ${{ env.PROJ }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Frozen v2
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/*.apk
